@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useRef } from 'react';
+import { createContext, useContext, useState, useRef } from 'react';
 
 const AppContext = createContext(null);
 
@@ -22,9 +22,30 @@ const initialProducts = [
 ];
 
 const initialInvoices = [
-  { billNo: 359, customer: 'HM Abdul Kalam Urdu High School', total: 19800, date: '28/02/2026', cgst: '', sgst: '', paymentMode: 'Cash', items: [{ desc: 'Daal', qty: '180', unit: 'Kg', rate: 110, amount: 19800 }] },
-  { billNo: 358, customer: 'Junnediya Urdu Primary School', total: 12600, date: '20/02/2026', cgst: '', sgst: '', paymentMode: 'Cash', items: [{ desc: 'Rice', qty: '210', unit: 'Kg', rate: 60, amount: 12600 }] },
-  { billNo: 357, customer: 'Al-Ameen Educational Society', total: 9000, date: '15/02/2026', cgst: '', sgst: '', paymentMode: 'Cash', items: [{ desc: 'Sugar', qty: '200', unit: 'Kg', rate: 45, amount: 9000 }] },
+  {
+    billNo: 359,
+    customer: 'HM Abdul Kalam Urdu High School',
+    total: 19800,
+    date: '28/02/2026',
+    paymentMode: 'Cash',
+    items: [{ desc: 'Daal', qty: '180', unit: 'Kg', rate: 110, amount: 19800, cgst: '', sgst: '' }],
+  },
+  {
+    billNo: 358,
+    customer: 'Junnediya Urdu Primary School',
+    total: 12600,
+    date: '20/02/2026',
+    paymentMode: 'Cash',
+    items: [{ desc: 'Rice', qty: '210', unit: 'Kg', rate: 60, amount: 12600, cgst: '', sgst: '' }],
+  },
+  {
+    billNo: 357,
+    customer: 'Al-Ameen Educational Society',
+    total: 9000,
+    date: '15/02/2026',
+    paymentMode: 'Cash',
+    items: [{ desc: 'Sugar', qty: '200', unit: 'Kg', rate: 45, amount: 9000, cgst: '', sgst: '' }],
+  },
 ];
 
 function blankInvoice(billNo) {
@@ -33,9 +54,8 @@ function blankInvoice(billNo) {
     date: new Date().toLocaleDateString('en-IN'),
     customerName: '',
     customerPlace: '',
-    items: [{ desc: '', qty: '', unit: '', rate: '', amount: 0 }],
-    cgst: '',
-    sgst: '',
+    // GST is now per-item; no invoice-level cgst/sgst
+    items: [{ desc: '', qty: '', unit: '', rate: '', amount: 0, cgst: '', sgst: '' }],
     paymentMode: 'Cash',
   };
 }
@@ -57,19 +77,22 @@ export function AppProvider({ children }) {
   }
 
   function saveInvoice() {
-    const subtotal = invoice.items.reduce((s, i) => s + (parseFloat(i.amount) || 0), 0);
-    const cgstAmt = subtotal * (parseFloat(invoice.cgst) || 0) / 100;
-    const sgstAmt = subtotal * (parseFloat(invoice.sgst) || 0) / 100;
+    // Calculate total including per-item GST
+    const total = invoice.items.reduce((sum, item) => {
+      const base = parseFloat(item.amount) || 0;
+      const cgstAmt = base * (parseFloat(item.cgst) || 0) / 100;
+      const sgstAmt = base * (parseFloat(item.sgst) || 0) / 100;
+      return sum + base + cgstAmt + sgstAmt;
+    }, 0);
+
     const billNo = parseInt(invoice.billNo) || nextBillNoRef.current++;
     if (billNo >= nextBillNoRef.current) nextBillNoRef.current = billNo + 1;
 
     setInvoices(prev => [{
       billNo,
       customer: invoice.customerName,
-      total: subtotal + cgstAmt + sgstAmt,
+      total,
       date: invoice.date,
-      cgst: invoice.cgst,
-      sgst: invoice.sgst,
       paymentMode: invoice.paymentMode,
       items: invoice.items.map(i => ({
         desc: i.desc,
@@ -77,6 +100,8 @@ export function AppProvider({ children }) {
         unit: i.unit,
         rate: parseFloat(i.rate),
         amount: i.amount,
+        cgst: i.cgst,
+        sgst: i.sgst,
       })),
     }, ...prev]);
 

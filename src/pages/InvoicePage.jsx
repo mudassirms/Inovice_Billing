@@ -1,4 +1,3 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import InvoicePreview from '../components/InvoicePreview';
@@ -33,7 +32,10 @@ export default function InvoicePage() {
   }
 
   function addItem() {
-    setInvoice(prev => ({ ...prev, items: [...prev.items, { desc: '', qty: '', unit: '', rate: '', amount: 0 }] }));
+    setInvoice(prev => ({
+      ...prev,
+      items: [...prev.items, { desc: '', qty: '', unit: '', rate: '', amount: 0, cgst: '', sgst: '' }],
+    }));
   }
 
   function removeItem(idx) {
@@ -118,62 +120,71 @@ export default function InvoicePage() {
 
           <div style={cardStyle}>
             <p style={sectionTitle}>Items</p>
-            <table style={{ width: '100%', fontSize: 13 }}>
-              <thead>
-                <tr style={{ background: 'var(--color-background-secondary)' }}>
-                  <th style={{ padding: '6px 4px', textAlign: 'center', fontWeight: 500, fontSize: 11, color: 'var(--color-text-secondary)' }}>Sr</th>
-                  <th style={{ padding: '6px 4px', textAlign: 'left', fontWeight: 500, fontSize: 11, color: 'var(--color-text-secondary)' }}>Description</th>
-                  <th style={{ padding: '6px 4px', textAlign: 'left', fontWeight: 500, fontSize: 11, color: 'var(--color-text-secondary)' }}>Qty</th>
-                  <th style={{ padding: '6px 4px', textAlign: 'left', fontWeight: 500, fontSize: 11, color: 'var(--color-text-secondary)' }}>Unit</th>
-                  <th style={{ padding: '6px 4px', textAlign: 'left', fontWeight: 500, fontSize: 11, color: 'var(--color-text-secondary)' }}>Rate</th>
-                  <th style={{ padding: '6px 4px', textAlign: 'right', fontWeight: 500, fontSize: 11, color: 'var(--color-text-secondary)' }}>Amt</th>
-                  <th style={{ padding: '6px 4px' }}></th>
-                </tr>
-              </thead>
-              <tbody>
-                {invoice.items.map((item, idx) => (
-                  <tr key={idx}>
-                    <td style={{ padding: 4, color: 'var(--color-text-secondary)', textAlign: 'center', fontSize: 12 }}>{idx + 1}</td>
-                    <td style={{ padding: 4 }}>
-                      <input value={item.desc} onChange={e => updateItem(idx, 'desc', e.target.value)} placeholder="Description" style={{ fontSize: 12 }} />
-                    </td>
-                    <td style={{ padding: 4 }}>
-                      <input value={item.qty} onChange={e => updateItem(idx, 'qty', e.target.value)} placeholder="Qty" style={{ fontSize: 12 }} />
-                    </td>
-                    <td style={{ padding: 4 }}>
-                      <select value={item.unit} onChange={e => updateItem(idx, 'unit', e.target.value)} style={{ fontSize: 12, padding: 6 }}>
-                        <option value="">Unit</option>
-                        {UNIT_OPTIONS.map(u => <option key={u} value={u}>{u}</option>)}
-                      </select>
-                    </td>
-                    <td style={{ padding: 4 }}>
-                      <input type="number" value={item.rate} onChange={e => updateItem(idx, 'rate', e.target.value)} placeholder="Rate" style={{ fontSize: 12 }} />
-                    </td>
-                    <td style={{ padding: 4, textAlign: 'right', fontSize: 13, fontWeight: 500, minWidth: 70 }}>₹{(item.amount || 0).toLocaleString('en-IN')}</td>
-                    <td style={{ padding: 4, textAlign: 'center' }}>
-                      <button onClick={() => removeItem(idx)} style={{ background: 'none', border: 'none', color: 'var(--color-text-tertiary)', cursor: 'pointer', fontSize: 14, padding: '2px 4px' }}>✕</button>
-                    </td>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', fontSize: 13, minWidth: 620 }}>
+                <thead>
+                  <tr style={{ background: 'var(--color-background-secondary)' }}>
+                    {['Sr', 'Description', 'Qty', 'Unit', 'Rate', 'CGST%', 'SGST%', 'Amt', ''].map((h, i) => (
+                      <th key={i} style={{ padding: '6px 4px', textAlign: i === 7 ? 'right' : i === 0 ? 'center' : 'left', fontWeight: 500, fontSize: 11, color: 'var(--color-text-secondary)' }}>{h}</th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {invoice.items.map((item, idx) => (
+                    <tr key={idx}>
+                      <td style={{ padding: 4, color: 'var(--color-text-secondary)', textAlign: 'center', fontSize: 12 }}>{idx + 1}</td>
+                      <td style={{ padding: 4 }}>
+                        <input value={item.desc} onChange={e => updateItem(idx, 'desc', e.target.value)} placeholder="Description" style={{ fontSize: 12 }} />
+                      </td>
+                      <td style={{ padding: 4 }}>
+                        <input value={item.qty} onChange={e => updateItem(idx, 'qty', e.target.value)} placeholder="Qty" style={{ fontSize: 12, width: 52 }} />
+                      </td>
+                      <td style={{ padding: 4 }}>
+                        <select value={item.unit} onChange={e => updateItem(idx, 'unit', e.target.value)} style={{ fontSize: 12, padding: 6 }}>
+                          <option value="">Unit</option>
+                          {UNIT_OPTIONS.map(u => <option key={u} value={u}>{u}</option>)}
+                        </select>
+                      </td>
+                      <td style={{ padding: 4 }}>
+                        <input type="number" value={item.rate} onChange={e => updateItem(idx, 'rate', e.target.value)} placeholder="Rate" style={{ fontSize: 12, width: 60 }} />
+                      </td>
+                      <td style={{ padding: 4 }}>
+                        <input
+                          type="number"
+                          step="0.5"
+                          value={item.cgst}
+                          onChange={e => updateItem(idx, 'cgst', e.target.value)}
+                          placeholder="0"
+                          style={{ fontSize: 12, width: 48 }}
+                        />
+                      </td>
+                      <td style={{ padding: 4 }}>
+                        <input
+                          type="number"
+                          step="0.5"
+                          value={item.sgst}
+                          onChange={e => updateItem(idx, 'sgst', e.target.value)}
+                          placeholder="0"
+                          style={{ fontSize: 12, width: 48 }}
+                        />
+                      </td>
+                      <td style={{ padding: 4, textAlign: 'right', fontSize: 13, fontWeight: 500, minWidth: 70 }}>
+                        ₹{(item.amount || 0).toLocaleString('en-IN')}
+                      </td>
+                      <td style={{ padding: 4, textAlign: 'center' }}>
+                        <button onClick={() => removeItem(idx)} style={{ background: 'none', border: 'none', color: 'var(--color-text-tertiary)', cursor: 'pointer', fontSize: 14, padding: '2px 4px' }}>✕</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <button onClick={addItem} style={{ marginTop: 10, background: 'var(--color-background-secondary)', border: '0.5px dashed var(--color-border-secondary)', borderRadius: 'var(--border-radius-md)', padding: '7px 12px', fontSize: 12, color: 'var(--color-text-secondary)', width: '100%' }}>
               + Add item
             </button>
-          </div>
-
-          <div style={cardStyle}>
-            <p style={sectionTitle}>GST (optional)</p>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              <div>
-                <label style={labelStyle}>CGST %</label>
-                <input type="number" step="0.5" value={invoice.cgst} onChange={e => updateField('cgst', e.target.value)} placeholder="e.g. 2.5" />
-              </div>
-              <div>
-                <label style={labelStyle}>SGST %</label>
-                <input type="number" step="0.5" value={invoice.sgst} onChange={e => updateField('sgst', e.target.value)} placeholder="e.g. 2.5" />
-              </div>
-            </div>
+            <p style={{ marginTop: 8, fontSize: 11, color: 'var(--color-text-tertiary)' }}>
+              Leave CGST% / SGST% blank for items with no tax.
+            </p>
           </div>
         </div>
 
